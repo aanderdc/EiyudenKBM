@@ -27,7 +27,7 @@ namespace EiyudenKBM
                     if (Plugin.Settings == null || !Plugin.Settings.Enabled.Value)
                         return;
 
-                    if (SettingsRebindUI.IsOpen || CursorManager.IsUIActiveRecently)
+                    if (SettingsRebindUI.IsOpen || CursorManager.IsPostUICooldownActive || CursorManager.JustRegainedFocusThisFrame)
                         return;
 
                     var s = Plugin.Settings;
@@ -65,8 +65,7 @@ namespace EiyudenKBM
                 }
                 catch (Exception ex)
                 {
-                    if (Plugin.Settings?.VerboseLogging.Value == true)
-                        Plugin.Logger?.LogWarning("[CameraPatches.RightMoveValue] " + ex.Message);
+                    Plugin.LogErrorThrottled("CameraPatches.RightMoveValue", ex);
                 }
             }
         }

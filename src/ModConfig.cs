@@ -25,6 +25,7 @@ namespace EiyudenKBM
         public ConfigEntry<ModLanguage> Language { get; }
         public ConfigEntry<bool> ResetSafeMode { get; }
         public ConfigEntry<bool> VerboseLogging { get; }
+        public ConfigEntry<bool> DebugShowHitboxes { get; }
         public ConfigEntry<bool> KeepOriginalBindings { get; }
         public ConfigEntry<string> RebindMenuKey { get; }
 
@@ -108,6 +109,8 @@ namespace EiyudenKBM
                 "Ponlo en true una vez si quieres salir del Modo Seguro tras un crash previo (se restablece solo a false).");
             VerboseLogging = cfg.Bind("00_General", "VerboseLogging", false,
                 "Registra trazas detalladas en BepInEx/LogOutput.log para depuración.");
+            DebugShowHitboxes = cfg.Bind("00_General", "DebugShowHitboxes", false,
+                "Muestra un overlay visual de depuración con las hitboxes de los botones UI (también alternable con Ctrl+F9).");
             KeepOriginalBindings = cfg.Bind("00_General", "KeepOriginalBindings", true,
                 "Mantiene también las teclas originales del juego (Enter, Backspace, R, T, Y, I/J/K/L) como respaldo.");
             RebindMenuKey = cfg.Bind("00_General", "RebindMenuKey", "F8",
@@ -243,9 +246,9 @@ namespace EiyudenKBM
                 var writeTime = File.GetLastWriteTimeUtc(ConfigFilePath);
                 if (writeTime > _lastFileWriteUtc)
                 {
-                    _lastFileWriteUtc = writeTime;
                     RawConfig.Reload();
                     RebuildTokenCache();
+                    RecordFileWriteTime();
                     log?.LogInfo("[ModConfig] Configuración recargada en caliente desde EiyudenKBM.cfg.");
                     LogActiveBindings(log);
                     OnChanged?.Invoke();

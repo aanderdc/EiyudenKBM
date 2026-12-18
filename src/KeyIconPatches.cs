@@ -14,43 +14,117 @@ namespace EiyudenKBM
     internal static class KeyIconPatches
     {
         private static readonly Dictionary<string, Sprite> SpriteCache = new(StringComparer.OrdinalIgnoreCase);
+        private static readonly Dictionary<int, int> SeenKeyIconRev = new();
+        private static readonly Dictionary<int, int> SeenKeyHelpRev = new();
         private static int _configRevision = 0;
 
         public static void NotifyConfigChanged()
         {
             _configRevision++;
+            SeenKeyIconRev.Clear();
+            SeenKeyHelpRev.Clear();
         }
 
+        // Use Prefix returning false when DeviceType == Keyboard so vanilla's async Addressables sprite load
+        // NEVER completes a frame later and overwrites our custom KBM keycap/mouse sprite.
         [HarmonyPatch(typeof(UIKeyIcon), "UpdateKeyIcon")]
         private static class Patch_UIKeyIcon_UpdateKeyIcon
         {
-            [HarmonyPostfix]
-            private static void Postfix(UIKeyIcon __instance)
+            [HarmonyPrefix]
+            private static bool Prefix(UIKeyIcon __instance)
             {
                 try
                 {
                     if (Plugin.Settings == null || !Plugin.Settings.Enabled.Value || __instance == null)
-                        return;
+                        return true;
 
                     if (InputManager.DeviceType != InputManager.InputDeviceType.Keyboard)
-                        return;
+                        return true;
 
                     if (__instance._keyIcon == null)
-                        return;
+                        return true;
 
                     string token = ResolvePrimaryToken(__instance._inputActionMode, __instance._keyIconData?.InputButtonType);
-                    if (string.IsNullOrEmpty(token)) return;
+                    if (string.IsNullOrEmpty(token)) return true;
 
                     var sprite = GetOrCreatePromptSprite(token);
                     if (sprite != null)
+                    {
                         __instance._keyIcon.sprite = sprite;
+                        __instance._keyIcon.enabled = true;
+                        __instance._oldInputDeviceType = __instance._inputDeviceType;
+                        __instance._oldInputActionMode = __instance._inputActionMode;
+                        return false;
+                    }
+                    return true;
                 }
-                catch { }
+                catch (Exception ex)
+                {
+                    Plugin.LogErrorThrottled("KeyIconPatches.UIKeyIcon", ex);
+                    return true;
+                }
             }
         }
 
         [HarmonyPatch(typeof(KeyHelpUnit), "UpdateIconImage")]
         private static class Patch_KeyHelpUnit_UpdateIconImage
+        {
+            [HarmonyPrefix]
+            private static bool Prefix(KeyHelpUnit __instance)
+            {
+                try
+                {
+                    if (Plugin.Settings == null || !Plugin.Settings.Enabled.Value || __instance == null)
+                        return true;
+
+                    if (InputManager.DeviceType != InputManager.InputDeviceType.Keyboard)
+                        return true;
+
+                    if (__instance._keyIcon == null)
+                        return true;
+
+                    string token = ResolvePrimaryToken(__instance._inputActionMode, __instance._iconData?.InputButtonType);
+                    if (string.IsNullOrEmpty(token)) return true;
+
+                    var sprite = GetOrCreatePromptSprite(token);
+                    if (sprite != null)
+                    {
+                        __instance._keyIcon.sprite = sprite;
+                        __instance._keyIcon.enabled = true;
+                        return false;
+                    }
+                    return true;
+                }
+                catch (Exception ex)
+                {
+                    Plugin.LogErrorThrottled("KeyIconPatches.KeyHelpUnit", ex);
+                    return true;
+                }
+            }
+        }
+
+        // Force live refresh of UIKeyIcon & KeyHelpUnit if config changes while on screen (bounded caches prevent leaks)
+        [HarmonyPatch(typeof(UIKeyIcon), "CheckChangeIcon")]
+        private static class Patch_UIKeyIcon_CheckChangeIcon
+        {
+            [HarmonyPostfix]
+            private static void Postfix(UIKeyIcon __instance, ref bool __result)
+            {
+                if (__instance == null) return;
+                if (SeenKeyIconRev.Count > 1024)
+                    SeenKeyIconRev.Clear();
+
+                int id = __instance.GetInstanceID();
+                if (!SeenKeyIconRev.TryGetValue(id, out int rev) || rev != _configRevision)
+                {
+                    SeenKeyIconRev[id] = _configRevision;
+                    __result = true;
+                }
+            }
+        }
+
+        [HarmonyPatch(typeof(KeyHelpUnit), "Update")]
+        private static class Patch_KeyHelpUnit_Update
         {
             [HarmonyPostfix]
             private static void Postfix(KeyHelpUnit __instance)
@@ -60,39 +134,18 @@ namespace EiyudenKBM
                     if (Plugin.Settings == null || !Plugin.Settings.Enabled.Value || __instance == null)
                         return;
 
-                    if (InputManager.DeviceType != InputManager.InputDeviceType.Keyboard)
-                        return;
+                    if (SeenKeyHelpRev.Count > 1024)
+                        SeenKeyHelpRev.Clear();
 
-                    if (__instance._keyIcon == null)
-                        return;
-
-                    string token = ResolvePrimaryToken(__instance._inputActionMode, __instance._iconData?.InputButtonType);
-                    if (string.IsNullOrEmpty(token)) return;
-
-                    var sprite = GetOrCreatePromptSprite(token);
-                    if (sprite != null)
-                        __instance._keyIcon.sprite = sprite;
+                    int id = __instance.GetInstanceID();
+                    int key = (_configRevision << 4) | ((int)InputManager.DeviceType & 0xF);
+                    if (!SeenKeyHelpRev.TryGetValue(id, out int seen) || seen != key)
+                    {
+                        SeenKeyHelpRev[id] = key;
+                        __instance.UpdateIconImage();
+                    }
                 }
                 catch { }
-            }
-        }
-
-        // Force live refresh of KeyHelpUnit & UIKeyIcon if config changes while on screen
-        [HarmonyPatch(typeof(UIKeyIcon), "CheckChangeIcon")]
-        private static class Patch_UIKeyIcon_CheckChangeIcon
-        {
-            private static readonly Dictionary<int, int> SeenRev = new();
-
-            [HarmonyPostfix]
-            private static void Postfix(UIKeyIcon __instance, ref bool __result)
-            {
-                if (__instance == null) return;
-                int id = __instance.GetInstanceID();
-                if (!SeenRev.TryGetValue(id, out int rev) || rev != _configRevision)
-                {
-                    SeenRev[id] = _configRevision;
-                    __result = true;
-                }
             }
         }
 

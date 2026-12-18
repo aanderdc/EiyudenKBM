@@ -12,6 +12,9 @@ namespace EiyudenKBM
         private static float _lastMouseMoveTime;
         private static Vector2 _lastMousePos;
         private static int _lastUiActiveFrame = -100;
+        private static int _uiClosedCooldownUntilFrame = -100;
+        private static int _focusRestoredFrame = -100;
+        private static bool _wasUiActiveLastFrame;
 
         /// <summary>
         /// Called by active UI panels (Title, DialogSelector, ScrollList, OptionMenu, Battle, Dialog, etc.)
@@ -22,7 +25,29 @@ namespace EiyudenKBM
             _lastUiActiveFrame = Time.frameCount;
         }
 
+        /// <summary>
+        /// Explicitly extends the post-UI cooldown (e.g., when closing SettingsRebindUI) so stray
+        /// MouseLeft/MouseRight clicks never bleed into field interact or camera drag.
+        /// </summary>
+        public static void MarkUIClosedThisFrame()
+        {
+            _uiClosedCooldownUntilFrame = Math.Max(_uiClosedCooldownUntilFrame, Time.frameCount + 6);
+        }
+
         public static bool IsUIActiveRecently => (Time.frameCount - _lastUiActiveFrame) <= 3 || SettingsRebindUI.IsOpen;
+
+        /// <summary>
+        /// True while any UI is active OR for a brief ~6-frame cooldown right after a UI closes.
+        /// Prevents closing a menu/dialog with LMB/RMB from triggering field interact or camera drag.
+        /// </summary>
+        public static bool IsPostUICooldownActive =>
+            IsUIActiveRecently || Time.frameCount <= _uiClosedCooldownUntilFrame;
+
+        /// <summary>
+        /// True for 2 frames right after the game window regains OS focus (Alt-Tab / clicking back into window).
+        /// </summary>
+        public static bool JustRegainedFocusThisFrame =>
+            (Time.frameCount - _focusRestoredFrame) <= 1;
 
         public static void Update()
         {
@@ -30,6 +55,13 @@ namespace EiyudenKBM
             {
                 if (Plugin.Settings == null || !Plugin.Settings.Enabled.Value)
                     return;
+
+                bool uiNow = IsUIActiveRecently;
+                if (_wasUiActiveLastFrame && !uiNow)
+                {
+                    _uiClosedCooldownUntilFrame = Math.Max(_uiClosedCooldownUntilFrame, Time.frameCount + 6);
+                }
+                _wasUiActiveLastFrame = uiNow;
 
                 // Never trap cursor
                 if (Cursor.lockState != CursorLockMode.None)
@@ -71,8 +103,7 @@ namespace EiyudenKBM
             }
             catch (Exception ex)
             {
-                if (Plugin.Settings?.VerboseLogging.Value == true)
-                    Plugin.Logger?.LogWarning("[CursorManager] " + ex.Message);
+                Plugin.LogErrorThrottled("CursorManager.Update", ex);
             }
         }
 
@@ -80,6 +111,7 @@ namespace EiyudenKBM
         {
             try
             {
+                _focusRestoredFrame = Time.frameCount;
                 Cursor.lockState = CursorLockMode.None;
                 _lastMouseMoveTime = Time.unscaledTime;
                 if (IsUIActiveRecently) Cursor.visible = true;

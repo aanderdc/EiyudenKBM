@@ -86,6 +86,7 @@ namespace EiyudenKBM
             _capturingEntry = null;
             IsOpen = false;
             _closedFrame = Time.frameCount;
+            CursorManager.MarkUIClosedThisFrame();
             Plugin.Settings?.SaveAndNotify();
             var cb = _onCloseCallback;
             _onCloseCallback = null;
@@ -95,6 +96,19 @@ namespace EiyudenKBM
         public static void Update()
         {
             if (Plugin.Settings == null) return;
+
+            // Optional Ctrl+F9 toggle for visual UI hitbox debug overlay
+            if (_capturingEntry == null)
+            {
+                var kbCheck = Keyboard.current;
+                if (kbCheck != null && kbCheck.f9Key.wasPressedThisFrame
+                    && (kbCheck.leftCtrlKey.isPressed || kbCheck.rightCtrlKey.isPressed))
+                {
+                    Plugin.Settings.DebugShowHitboxes.Value = !Plugin.Settings.DebugShowHitboxes.Value;
+                    Plugin.Settings.SaveAndNotify();
+                    Plugin.Logger?.LogInfo("[HitboxUtility] DebugShowHitboxes = " + Plugin.Settings.DebugShowHitboxes.Value);
+                }
+            }
 
             // Toggle with F8 (configurable RebindMenuKey) when not actively capturing a key
             if (_capturingEntry == null && KeyBindingSystem.CheckTokenList(Plugin.Settings.RebindMenuKeyTokens, InputCheckMode.Trigger, false))
@@ -433,7 +447,7 @@ namespace EiyudenKBM
             }
             y += 38f;
 
-            // Row 5: Invert camera
+            // Row 5: Invert camera + Hitbox overlay toggle
             GUI.DrawTexture(new Rect(0, y, w, 34), _texRowBg);
             if (GUI.Button(new Rect(10, y + 4, 210, 26),
                 $"{Loc.T("Invert Camera X", "Invertir cámara X")}: {(s.InvertMouseCameraX.Value ? yes : no)}", _btnStyle))
@@ -445,6 +459,12 @@ namespace EiyudenKBM
                 $"{Loc.T("Invert Camera Y", "Invertir cámara Y")}: {(s.InvertMouseCameraY.Value ? yes : no)}", _btnStyle))
             {
                 s.InvertMouseCameraY.Value = !s.InvertMouseCameraY.Value;
+                s.SaveAndNotify();
+            }
+            if (GUI.Button(new Rect(450, y + 4, 265, 26),
+                $"{Loc.T("Debug Hitboxes (Ctrl+F9)", "Ver Hitboxes (Ctrl+F9)")}: {(s.DebugShowHitboxes.Value ? yes : no)}", _btnStyle))
+            {
+                s.DebugShowHitboxes.Value = !s.DebugShowHitboxes.Value;
                 s.SaveAndNotify();
             }
             y += 38f;

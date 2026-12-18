@@ -13,7 +13,7 @@ namespace EiyudenKBM
     {
         public const string PLUGIN_GUID = "com.personal.eiyuden.kbm";
         public const string PLUGIN_NAME = "EiyudenKBM";
-        public const string PLUGIN_VERSION = "1.0.1";
+        public const string PLUGIN_VERSION = "1.1.0";
     }
 
     [BepInPlugin(PluginInfo.PLUGIN_GUID, PluginInfo.PLUGIN_NAME, PluginInfo.PLUGIN_VERSION)]
@@ -22,6 +22,22 @@ namespace EiyudenKBM
         internal static ManualLogSource Logger { get; private set; }
         internal static ModConfig Settings { get; private set; }
         internal static Harmony HarmonyInstance { get; private set; }
+
+        private static readonly System.Collections.Generic.Dictionary<string, float> _lastErrorTime = new();
+
+        internal static void LogErrorThrottled(string tag, Exception ex)
+        {
+            try
+            {
+                float now = Time.unscaledTime;
+                if (!_lastErrorTime.TryGetValue(tag, out float prev) || now - prev >= 5.0f)
+                {
+                    _lastErrorTime[tag] = now;
+                    Logger?.LogError($"[{tag}] {ex}");
+                }
+            }
+            catch { }
+        }
 
         public override void Load()
         {
@@ -71,12 +87,13 @@ namespace EiyudenKBM
                 ApplyPatchGroup(typeof(KeyIconPatches));
 
                 Settings.OnChanged += KeyIconPatches.NotifyConfigChanged;
+                Settings.OnChanged += MouseUIController.RefreshInjectedOptionLabels;
 
                 // Register lightweight runtime driver for CursorManager, Wheel, Hot-Reload, and SettingsRebindUI
                 ClassInjector.RegisterTypeInIl2Cpp<KBMRuntimeHost>();
                 AddComponent<KBMRuntimeHost>();
 
-                Logger.LogInfo("[EiyudenKBM] v1.0.0 cargado correctamente. Pulsa F8 o entra en Opciones -> Controles (Teclado y Ratón).");
+                Logger.LogInfo($"[EiyudenKBM] v{PluginInfo.PLUGIN_VERSION} cargado correctamente. Pulsa F8 o entra en Opciones -> Controles (Teclado y Ratón).");
             }
             catch (Exception ex)
             {
@@ -137,6 +154,13 @@ namespace EiyudenKBM
                     SafeModeGuard.MarkBootSucceeded(Plugin.Logger);
                 }
 
+                if (_frames == 60 && Plugin.Settings?.VerboseLogging.Value == true)
+                {
+                    var kb = UnityEngine.InputSystem.Keyboard.current;
+                    var mouse = UnityEngine.InputSystem.Mouse.current;
+                    Plugin.Logger?.LogInfo($"[Diag] RuntimeHost frame={_frames}, kb={(kb != null ? "OK" : "NULL")}, mouse={(mouse != null ? "OK" : "NULL")}, screen={Screen.width}x{Screen.height}");
+                }
+
                 SettingsRebindUI.Update();
                 InputPatches.UpdateWheelState();
                 CursorManager.Update();
@@ -149,13 +173,13 @@ namespace EiyudenKBM
             }
             catch (Exception ex)
             {
-                if (Plugin.Settings?.VerboseLogging.Value == true)
-                    Plugin.Logger?.LogWarning("[KBMRuntimeHost.Update] " + ex.Message);
+                Plugin.LogErrorThrottled("KBMRuntimeHost.Update", ex);
             }
         }
 
         private void OnGUI()
         {
+            HitboxUtility.OnGUI();
             SettingsRebindUI.OnGUI();
         }
 

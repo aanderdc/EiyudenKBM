@@ -16,7 +16,7 @@ A **BepInEx 6 (Unity IL2CPP)** mod that adds native, ergonomic **Keyboard & Mous
   - Title Screen, Pause/System Menu, Options (toggles, selectors, sliders)
   - Inventory, Equipment, Runes, Shops, Party Formation, Castle/HQ, Save/Load
   - Story Dialogues & Choices (click or `Space` to advance, hover/click or `1`–`4` for choices, hold `Esc`/RMB to skip)
-  - Turn-Based Battle (mouse hover/click & `1`–`6` shortcuts for main commands, unit commands, skills, Hero Combos, items, confirmations, and target cycling with scroll wheel)
+  - Turn-Based Battle (mouse hover/click & `1`–`6` shortcuts for main commands, unit commands, skills, Hero Combos, items, confirmations, direct enemy/ally target clicking, and target cycling with scroll wheel)
   - Map (Left-click drag to pan, `WASD` + Arrows, Mouse Wheel or `+`/`-` to zoom)
 - **Exploration & Camera** — `WASD` + Arrows movement, `Left Shift` walk/run hold, `Space`/`F`/LMB interact, `Tab`/Middle-click Main Menu, `M` Map, `Esc`/`P` Pause Menu, **Mouse Drag camera rotation** (hold Right-click by default, configurable to Middle/Mouse4/Mouse5 with sensitivity & invert X/Y) plus `Q`/`E` camera rotation.
 - **In-Game Key & Mouse Rebinding Menu (EN / ES)** — Accessible directly inside **Options → Keyboard & Mouse Controls** (`Controles (Teclado y Ratón)` in Spanish) or anytime with **`F8`**, with a live **English / Spanish** language switcher in the header bar (`Auto` detects your OS language). Supports all keyboard keys and all 5 mouse buttons (**LMB, RMB, MMB, Mouse4, Mouse5**), plus hot-reload from `BepInEx/config/EiyudenKBM.cfg`.
@@ -38,7 +38,7 @@ A **BepInEx 6 (Unity IL2CPP)** mod that adds native, ergonomic **Keyboard & Mous
 1. Install **BepInEx 6 (`Unity.IL2CPP-win-x64`)** into your game root folder (`steamapps\common\Eiyuden Chronicle\`).
 2. Download the latest `EiyudenKBM_vX.X.X.zip` from [Releases](../../releases) or Nexus Mods and extract `BepInEx\plugins\EiyudenKBM.dll` into your game folder.
 3. Launch the game normally from Steam. *(The very first boot with BepInEx takes 1–3 minutes while `Il2CppInterop` builds its assembly cache.)*
-4. Configure controls anytime via **Options → Controles (Teclado y Ratón)**, by pressing **`F8`**, or by editing `BepInEx\config\EiyudenKBM.cfg`.
+4. Configure controls anytime via **Options → Keyboard & Mouse Controls** (`Controles (Teclado y Ratón)`), by pressing **`F8`**, or by editing `BepInEx\config\EiyudenKBM.cfg`.
 
 ### Uninstall / Desinstalar
 Delete `BepInEx\plugins\EiyudenKBM.dll` (and optionally `BepInEx\config\EiyudenKBM.cfg`), or run `desinstalar_mod.bat` to remove BepInEx completely without touching save files.

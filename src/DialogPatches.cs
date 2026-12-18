@@ -4,14 +4,14 @@ using Common.UI;
 using HarmonyLib;
 using Scenario.UI;
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 namespace EiyudenKBM
 {
     /// <summary>
     /// Full mouse & keyboard support for story dialogues, dialogue choices, tutorials, alerts, and battle results:
     /// - Left-click or Space advances / completes dialogue text.
-    /// - Hover + Left-click (or number keys 1-4) selects and confirms dialogue choices.
+    /// - Hover + Left-click (or number keys 1-6) selects and confirms dialogue choices using precision best-fit hitboxes.
+    /// - Hover only updates focus when the mouse actually moves (so keyboard/gamepad navigation never snaps back).
     /// - Hold Escape / MouseRight skips cutscenes (handled cleanly via InputPatches DialogSkipHold).
     /// </summary>
     internal static class DialogPatches
@@ -47,8 +47,7 @@ namespace EiyudenKBM
                     var conv = __instance._conversationGroup;
                     if (conv != null && conv.IsActive && conv.Interactable)
                     {
-                        var mouse = Mouse.current;
-                        if (mouse != null && mouse.leftButton.wasPressedThisFrame
+                        if (MouseUIController.IsLeftClickPressed()
                             && KeyBindingSystem.CheckTokenList(Plugin.Settings.DialogAdvanceTokens, InputCheckMode.Trigger, allowMouseLeft: true))
                         {
                             MouseUIController.AllowMouseConfirmThisFrame();
@@ -61,8 +60,7 @@ namespace EiyudenKBM
                 }
                 catch (Exception ex)
                 {
-                    if (Plugin.Settings?.VerboseLogging.Value == true)
-                        Plugin.Logger?.LogWarning("[DialogPatches.ScenarioCanvas] " + ex.Message);
+                    Plugin.LogErrorThrottled("DialogPatches.ScenarioCanvas", ex);
                 }
             }
         }
@@ -83,7 +81,7 @@ namespace EiyudenKBM
                 return;
             }
 
-            // Number keys 1..4 shortcut
+            // Number keys 1..6 shortcut
             if (Plugin.Settings.BattleNumberShortcuts.Value)
             {
                 int numPressed = CheckNumberKeyPressed(Math.Min(max, 6));
@@ -100,32 +98,39 @@ namespace EiyudenKBM
                 }
             }
 
-            // Mouse hover & click on UIScenarioChoiceOption
-            var mouse = Mouse.current;
-            bool clicked = mouse != null && mouse.leftButton.wasPressedThisFrame;
+            // Mouse hover & click on UIScenarioChoiceOption (gated on mouse movement or click so keys never fight cursor!)
+            bool clicked = MouseUIController.IsLeftClickPressed();
+            bool moved = MouseUIController.MouseMovedThisFrame;
+            if (!moved && !clicked && !HitboxUtility.IsDebugOverlayActive)
+                return;
+
             Vector2 mousePos = KeyBindingSystem.GetMousePosition();
 
-            for (int i = 0; i < max; i++)
-            {
-                var opt = options[i];
-                if (opt == null || !opt.gameObject.activeInHierarchy) continue;
-
-                Component hitTarget = opt._button != null ? (Component)opt._button : opt;
-                if (MouseUIController.HitTestComponent(hitTarget, mousePos, out _))
+            int hitIdx = HitboxUtility.FindBestHit(
+                max,
+                i =>
                 {
-                    if (i != current)
-                    {
-                        choices._selected = i;
-                        choices.UpdateVisual(i, current);
-                        InputManager.PlayInputSE("system", "SE_sys_0002");
-                    }
+                    var opt = options[i];
+                    if (opt == null || !opt.gameObject.activeInHierarchy) return null;
+                    return opt._button != null ? (Component)opt._button : opt;
+                },
+                mousePos,
+                current,
+                out _,
+                out _,
+                debugTag: "Choice");
 
-                    if (clicked)
-                    {
-                        MouseUIController.AllowMouseConfirmThisFrame();
-                    }
-                    break;
+            if (hitIdx >= 0 && (moved || clicked))
+            {
+                if (hitIdx != current)
+                {
+                    choices._selected = hitIdx;
+                    choices.UpdateVisual(hitIdx, current);
+                    InputManager.PlayInputSE("system", "SE_sys_0002");
                 }
+
+                if (clicked)
+                    MouseUIController.AllowMouseConfirmThisFrame();
             }
         }
 
@@ -138,8 +143,7 @@ namespace EiyudenKBM
             {
                 if (Plugin.Settings?.Enabled.Value != true || SettingsRebindUI.IsOpen) return;
                 CursorManager.MarkUIActiveThisFrame();
-                var mouse = Mouse.current;
-                if (mouse != null && mouse.leftButton.wasPressedThisFrame)
+                if (MouseUIController.IsLeftClickPressed())
                     MouseUIController.AllowMouseConfirmThisFrame();
             }
         }
@@ -153,8 +157,7 @@ namespace EiyudenKBM
                 if (Plugin.Settings?.Enabled.Value != true || SettingsRebindUI.IsOpen || __instance == null) return;
                 if (!__instance.gameObject.activeInHierarchy) return;
                 CursorManager.MarkUIActiveThisFrame();
-                var mouse = Mouse.current;
-                if (mouse != null && mouse.leftButton.wasPressedThisFrame)
+                if (MouseUIController.IsLeftClickPressed())
                     MouseUIController.AllowMouseConfirmThisFrame();
             }
         }
@@ -168,15 +171,14 @@ namespace EiyudenKBM
                 if (Plugin.Settings?.Enabled.Value != true || SettingsRebindUI.IsOpen || __instance == null) return;
                 if (!__instance.gameObject.activeInHierarchy) return;
                 CursorManager.MarkUIActiveThisFrame();
-                var mouse = Mouse.current;
-                if (mouse != null && mouse.leftButton.wasPressedThisFrame)
+                if (MouseUIController.IsLeftClickPressed())
                     MouseUIController.AllowMouseConfirmThisFrame();
             }
         }
 
         internal static int CheckNumberKeyPressed(int maxCount)
         {
-            var kb = Keyboard.current;
+            var kb = UnityEngine.InputSystem.Keyboard.current;
             if (kb == null || maxCount <= 0) return -1;
             if (maxCount >= 1 && (kb.digit1Key.wasPressedThisFrame || kb.numpad1Key.wasPressedThisFrame)) return 0;
             if (maxCount >= 2 && (kb.digit2Key.wasPressedThisFrame || kb.numpad2Key.wasPressedThisFrame)) return 1;

@@ -1,5 +1,15 @@
 # Changelog — EiyudenKBM
 
+## [1.1.0 — Precision UI Hitboxes, Battle Target Clicking & Stability Polish] — 2026-12-18
+- **New `HitboxUtility` visual hitbox engine**: computes exact screen-space hitboxes combining root `RectTransform` with bounded child `Image`/`TMP_Text` visuals (ignoring `UIParticle` glows and fullscreen backdrops), validates ancestor `CanvasGroup` visibility (`alpha > 0.05`), clips to `ScrollRect` viewports and ancestor `RectMask2D`/`Mask` bounds, and resolves overlapping buttons using normalized center-distance + smallest-area best-fit scoring (with a proximity fast-path for zero-stutter long lists).
+- **Optional Visual Hitbox Debug Overlay**: toggleable via `Ctrl+F9`, `F8` settings panel, or `DebugShowHitboxes` in `EiyudenKBM.cfg` (default `false`) to inspect exact active/selected/hovered hitboxes live.
+- **Direct Battle Target Selection**: hovering or clicking enemies (`UITargetList`) or allies (`UIUnitList`) during single-target selection now moves the battle cursor directly to that target and confirms cleanly on click, with safe step-guarding against dead/unreachable slots.
+- **Zero Hover vs Keyboard/Gamepad Fighting**: gated hover updates on `MouseMovedThisFrame` across Dialogue Choices and all Turn-Based Battle panels so keyboard/gamepad focus never snaps back to a stationary cursor.
+- **Fixed `Escape` Double-Action in Shops/Menus**: pressing `Escape` inside active UI screens (`ItemShopPurchaseWindow`, `UIRuneShopPurchaseWindow`, `ItemWarehouseSellWindow`, etc.) now strictly triggers `UICancel` without double-firing `UIOption`.
+- **Disabled & Inactive UI Guards**: `DialogSelector` now skips disabled/non-selectable `SelectorButton`s (`!IsEnable || !Selectable`), `ScrollList` enforces `EnableUpdate` + `CanvasGroup` visibility, Title Screen skips background hits when dialogs are open, and `OptionSecondaryMenu` now supports exact control-zone clicks (toggles, selectors, sliders) plus Title difficulty selection (`OnUpdateTitleOnly`).
+- **Post-UI Cooldown & Focus-Regain Guard**: prevents stray Left/Right clicks when closing a menu/dialog/Rebind UI or Alt-Tabbing back into the window from firing field interact or camera drag.
+- **Live Refresh, Async Sprite Fix & Memory Leak Fix**: toggling EN/ES in `F8` now updates the injected Options menu button label immediately; switched `UIKeyIcon.UpdateKeyIcon` and `KeyHelpUnit.UpdateIconImage` hooks to `Prefix` (preventing vanilla async Addressables sprite loads from overwriting custom KBM keycaps 1 frame later); fixed unbounded dictionary growth in `KeyIconPatches` and added live config-change refresh to `KeyHelpUnit`.
+
 ## [1.0.1 — Bilingual EN/ES Selector & Clean Build] — 2026-11-25
 - Added **English / Spanish (`Auto` / `English` / `Spanish`) language selector** directly in the top bar of the in-game settings panel (`F8` / Options menu) and in `BepInEx\config\EiyudenKBM.cfg` (`Language`), auto-detecting system language (`Auto`: Spanish on Spanish OS, English everywhere else).
 - Localized the injected Options menu button (`Keyboard & Mouse Controls` / `Controles (Teclado y Ratón)`) and all key/mouse labels.

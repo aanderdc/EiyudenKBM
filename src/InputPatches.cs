@@ -106,8 +106,7 @@ namespace EiyudenKBM
                 }
                 catch (Exception ex)
                 {
-                    if (Plugin.Settings?.VerboseLogging.Value == true)
-                        Plugin.Logger?.LogWarning("[InputPatches.CheckAction] " + ex.Message);
+                    Plugin.LogErrorThrottled("InputPatches.CheckAction", ex);
                     return true;
                 }
             }
@@ -299,7 +298,7 @@ namespace EiyudenKBM
 
                 case InputActionMode.UIAnyButton:
                 {
-                    if (checkMode == InputCheckMode.Trigger)
+                    if (checkMode == InputCheckMode.Trigger && !CursorManager.JustRegainedFocusThisFrame)
                     {
                         if (KeyBindingSystem.CheckToken("MouseLeft", InputCheckMode.Trigger, true))
                             return true;
@@ -310,8 +309,11 @@ namespace EiyudenKBM
                 }
 
                 case InputActionMode.PlayerCheck:
-                    // In field exploration: Space, F, or MouseLeft (when not over UI)
-                    return KeyBindingSystem.CheckTokenList(s.InteractTokens, checkMode, allowMouseLeft: !CursorManager.IsUIActiveRecently);
+                {
+                    // In field exploration: Space, F, or MouseLeft (only when no UI is open, cooldown elapsed, and window wasn't just focused)
+                    bool allowMouse = !CursorManager.IsPostUICooldownActive && !CursorManager.JustRegainedFocusThisFrame;
+                    return KeyBindingSystem.CheckTokenList(s.InteractTokens, checkMode, allowMouseLeft: allowMouse);
+                }
 
                 case InputActionMode.PlayerWalk:
                     return KeyBindingSystem.CheckTokenList(s.WalkToggleHoldTokens, checkMode, allowMouseLeft: false);
@@ -323,8 +325,14 @@ namespace EiyudenKBM
                     return KeyBindingSystem.CheckTokenList(s.WorldMapTokens, checkMode, allowMouseLeft: false);
 
                 case InputActionMode.UIOption:
-                    // In exploration, Escape/P opens Pause/System menu; if a UI is already active, avoid firing Escape as UIOption
+                {
+                    // Inside active UI/menus/shops (which also poll UIOption), ignore Escape so it ONLY fires UICancel
+                    // and never double-triggers both Cancel + UIOption on the same press. Non-Escape keys (e.g. P) still work!
+                    if (CursorManager.IsUIActiveRecently)
+                        return CheckTokenListExcludingEscape(s.PauseSystemMenuTokens, checkMode);
+
                     return KeyBindingSystem.CheckTokenList(s.PauseSystemMenuTokens, checkMode, allowMouseLeft: false);
+                }
 
                 case InputActionMode.UISelectL:
                 case InputActionMode.WarAngerGauge:
@@ -360,6 +368,20 @@ namespace EiyudenKBM
                 default:
                     return false;
             }
+        }
+
+        private static bool CheckTokenListExcludingEscape(IReadOnlyList<string> tokens, InputCheckMode checkMode)
+        {
+            if (tokens == null) return false;
+            for (int i = 0; i < tokens.Count; i++)
+            {
+                string t = tokens[i];
+                if (t.Equals("Escape", StringComparison.OrdinalIgnoreCase) || t.Equals("Esc", StringComparison.OrdinalIgnoreCase))
+                    continue;
+                if (KeyBindingSystem.CheckToken(t, checkMode, allowMouseLeft: false))
+                    return true;
+            }
+            return false;
         }
 
         private static bool HasToken(List<string> tokens, string needle)
