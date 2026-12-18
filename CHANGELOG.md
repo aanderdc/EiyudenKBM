@@ -1,5 +1,23 @@
 # Changelog — EiyudenKBM
 
+## [1.2.0 — Click Everything in All Menus, Tabs, Popups & Maps] — 2026-12-18
+- **Universal Clickable Bottom Key-Help Bar (`KeyHelpMenu`)**: clicking any prompt on the bottom bar (`[G] Sort`, `[T] Switch View`, `[R] Auto-Equip`, `[T] Toggle Map Icons`, `[SPC] Confirm`, `[ESC] Back`, etc.) triggers its exact `InputActionMode` across every screen in the game.
+- **Universal Clickable Tabs (`UIListTabs`, `RestaurantTab`)**: click any category tab directly in Inventory, Help, Tactics/Auto-AI, Warehouse (Sell/Store/TakeOut), Shops, Restaurant, and more.
+- **Full Clickable Top Carousels (`MainMenu`, `MapWindow`)**: click the full left/right header pills (`[World]` / `[Map]` / `[Story]` and all Main Menu sections) OR click any outer carousel section icon to jump smoothly to it.
+- **Full Interactive Maps & World Map (`UIMap`, `UIWorldMap`, `WorldMapScrollList`)**:
+  - **Mouse Wheel Zoom** when hovering the Area Map or World Map viewport.
+  - **Clickable Zoom `+` / `-` & Slider**, **clickable pan arrows**, and **clickable dungeon/castle floor-switch arrows** (`CheckMapSwiching`).
+  - **Direct World Map Pin Clicking**: hover and click any region/town icon directly on the World Map (automatically jumping pages if needed) plus clickable page arrows.
+  - Smart Left-Click map drag (only pans inside the map viewport when not clicking UI buttons/sliders/arrows).
+- **Direct Mouse Hover & Click Across ALL Remaining Menu Screens (`FullMenuMousePatches`)**:
+  - **Popups & Quantity Selectors**: `PopupSelector` (Use/Discard), `SimplePopupSelector`, `NumberSelector` (click `-`/`+`/center confirm + mouse wheel), and `SelectListWindow`.
+  - **Party Formation (`PartyFormationWindow`)**: hover & click any hero slot (Front/Rear/Support/Accompany) to swap in 2 clicks.
+  - **Equipment (`EquipmentWindow`) & Rune Shop (`UIRuneShopEquipment`)**: hover & click hero cards and every Equipment/Rune slot directly.
+  - **Inventory Target & Magic (`InventoryItemScrollList`, `UseMagic`)**: hover & click caster portraits/arrows and party member cards when healing/buffing.
+  - **Character Status (`CharaStatusWindow`)**: hover & click rune slots directly.
+  - **Tactics / Auto-AI (`MenuAutoAi`)**: click hero portraits, major policy rows, and priority edit strips.
+  - **Blacksmith (`BlackSmithWindow`)** & **HQ/Inn Party Organization (`PartyOrganization`)**: click hero strips/arrows, active 6-slot formation icons, and candidate roster icons.
+
 ## [1.1.0 — Precision UI Hitboxes, Battle Target Clicking & Stability Polish] — 2026-12-18
 - **New `HitboxUtility` visual hitbox engine**: computes exact screen-space hitboxes combining root `RectTransform` with bounded child `Image`/`TMP_Text` visuals (ignoring `UIParticle` glows and fullscreen backdrops), validates ancestor `CanvasGroup` visibility (`alpha > 0.05`), clips to `ScrollRect` viewports and ancestor `RectMask2D`/`Mask` bounds, and resolves overlapping buttons using normalized center-distance + smallest-area best-fit scoring (with a proximity fast-path for zero-stutter long lists).
 - **Optional Visual Hitbox Debug Overlay**: toggleable via `Ctrl+F9`, `F8` settings panel, or `DebugShowHitboxes` in `EiyudenKBM.cfg` (default `false`) to inspect exact active/selected/hovered hitboxes live.

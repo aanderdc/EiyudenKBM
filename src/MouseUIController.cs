@@ -50,6 +50,18 @@ namespace EiyudenKBM
                 _lastHoverMousePos = pos;
         }
 
+        public static bool HasDialogSafe()
+        {
+            try
+            {
+                return UIManager.Instance != null && UIManager.HasDialog();
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
         public static bool IsLeftClickPressed()
         {
             if (CursorManager.JustRegainedFocusThisFrame)
@@ -157,7 +169,7 @@ namespace EiyudenKBM
                         return;
 
                     // If a confirmation dialog (e.g. Quit Confirm) or Options menu is open on top, don't hit-test Title buttons behind it
-                    if (UIManager.Instance != null && UIManager.HasDialog())
+                    if (HasDialogSafe())
                         return;
 
                     var titleCanvas = context.UITitle?.TryCast<TitleCanvas>();
@@ -547,7 +559,7 @@ namespace EiyudenKBM
                     if (Plugin.Settings == null || !Plugin.Settings.Enabled.Value || SettingsRebindUI.IsOpen)
                         return;
 
-                    if (__instance == null || !__instance.EnableUpdate || !__instance.HasItem || __instance._isCursorMoving || UIManager.HasDialog())
+                    if (__instance == null || !__instance.EnableUpdate || !__instance.HasItem || __instance._isCursorMoving || HasDialogSafe())
                         return;
 
                     if (!HitboxUtility.IsCanvasGroupVisible(__instance.transform))
@@ -601,7 +613,7 @@ namespace EiyudenKBM
         }
 
         // =========================================================================
-        // 6. MAIN MENU CAROUSEL (Click left/right header to switch sections)
+        // 6. MAIN MENU CAROUSEL (Click left/right pills OR any visible outer section icon)
         // =========================================================================
         [HarmonyPatch(typeof(MainMenu), "Update")]
         private static class Patch_MainMenu
@@ -619,14 +631,18 @@ namespace EiyudenKBM
 
                     CursorManager.MarkUIActiveThisFrame();
 
+                    if (__instance.isLockMainMenu || HasDialogSafe())
+                        return;
+
                     bool clicked = IsLeftClickPressed();
                     bool debug = HitboxUtility.IsDebugOverlayActive;
                     if (!clicked && !debug) return;
 
                     Vector2 mousePos = KeyBindingSystem.GetMousePosition();
 
-                    if (__instance._leftMenu?._text != null
-                        && HitboxUtility.TryGetVisualScreenRect(__instance._leftMenu._text, out Rect leftRect, out _))
+                    // 1) Left / Right top carousel pills (use parent container when available for full pill hitbox)
+                    Component leftTarget = ResolveCarouselPill(__instance._leftMenu?._text);
+                    if (leftTarget != null && HitboxUtility.TryGetVisualScreenRect(leftTarget, out Rect leftRect, out _))
                     {
                         bool hitLeft = leftRect.Contains(mousePos);
                         if (debug) HitboxUtility.RecordDebugBox(leftRect, hitLeft, false, "MenuL");
@@ -637,19 +653,70 @@ namespace EiyudenKBM
                         }
                     }
 
-                    if (__instance._rightMenu?._text != null
-                        && HitboxUtility.TryGetVisualScreenRect(__instance._rightMenu._text, out Rect rightRect, out _))
+                    Component rightTarget = ResolveCarouselPill(__instance._rightMenu?._text);
+                    if (rightTarget != null && HitboxUtility.TryGetVisualScreenRect(rightTarget, out Rect rightRect, out _))
                     {
                         bool hitRight = rightRect.Contains(mousePos);
                         if (debug) HitboxUtility.RecordDebugBox(rightRect, hitRight, false, "MenuR");
                         if (clicked && hitRight)
                         {
                             InputPatches.RequestSyntheticAction(InputActionMode.UISelectR2);
+                            return;
+                        }
+                    }
+
+                    // 2) Outer visible carousel section icons (step smoothly toward any clicked section icon!)
+                    var items = __instance._menuItemList;
+                    var carousel = __instance._carousel;
+                    if (items != null && items.Count > 2 && carousel != null)
+                    {
+                        int center = carousel.CenterIndex;
+                        int n = items.Count;
+                        for (int i = 0; i < n; i++)
+                        {
+                            var mi = items[i];
+                            if (mi == null || mi.Icon == null || !mi.Icon.gameObject.activeInHierarchy) continue;
+                            if (i == center) continue;
+
+                            if (HitboxUtility.TryGetVisualScreenRect(mi.Icon, out Rect iconRect, out _))
+                            {
+                                bool hit = iconRect.Contains(mousePos);
+                                if (debug) HitboxUtility.RecordDebugBox(iconRect, hit, false, $"MIcon[{i}]");
+                                if (clicked && hit)
+                                {
+                                    // Determine left vs right relative to screen center
+                                    bool isRightSide = iconRect.center.x > Screen.width * 0.5f;
+                                    int dist = Math.Min(Math.Abs(i - center), n - Math.Abs(i - center));
+                                    if (dist < 1) dist = 1;
+                                    InputPatches.QueueSyntheticActionSteps(
+                                        isRightSide ? InputActionMode.UISelectR2 : InputActionMode.UISelectL2,
+                                        Math.Min(dist, 3));
+                                    return;
+                                }
+                            }
                         }
                     }
                 }
-                catch { }
+                catch (Exception ex)
+                {
+                    Plugin.LogErrorThrottled("MouseUI.MainMenu", ex);
+                }
             }
+        }
+
+        internal static Component ResolveCarouselPill(TMPro.TextMeshProUGUI txt)
+        {
+            if (txt == null || !txt.gameObject.activeInHierarchy) return null;
+            var parent = txt.transform.parent;
+            if (parent != null && parent.TryCast<RectTransform>() != null && parent.gameObject.activeInHierarchy)
+            {
+                if (HitboxUtility.TryGetRectTransformScreenRect(parent.TryCast<RectTransform>(), ResolveCanvasCamera(parent), out Rect pr))
+                {
+                    if (pr.width > 40f && pr.width < Screen.width * 0.35f && pr.height > 20f && pr.height < 140f)
+                        return parent;
+                }
+            }
+            return txt;
         }
     }
 }

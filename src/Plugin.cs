@@ -13,7 +13,7 @@ namespace EiyudenKBM
     {
         public const string PLUGIN_GUID = "com.personal.eiyuden.kbm";
         public const string PLUGIN_NAME = "EiyudenKBM";
-        public const string PLUGIN_VERSION = "1.1.0";
+        public const string PLUGIN_VERSION = "1.2.0";
     }
 
     [BepInPlugin(PluginInfo.PLUGIN_GUID, PluginInfo.PLUGIN_NAME, PluginInfo.PLUGIN_VERSION)]
@@ -81,6 +81,7 @@ namespace EiyudenKBM
                 HarmonyInstance = new Harmony(PluginInfo.PLUGIN_GUID);
                 ApplyPatchGroup(typeof(InputPatches));
                 ApplyPatchGroup(typeof(MouseUIController));
+                ApplyPatchGroup(typeof(FullMenuMousePatches));
                 ApplyPatchGroup(typeof(CameraAndMapPatches));
                 ApplyPatchGroup(typeof(DialogPatches));
                 ApplyPatchGroup(typeof(BattlePatches));
@@ -162,6 +163,7 @@ namespace EiyudenKBM
                 }
 
                 SettingsRebindUI.Update();
+                FullMenuMousePatches.UpdateFrame();
                 InputPatches.UpdateWheelState();
                 CursorManager.Update();
 

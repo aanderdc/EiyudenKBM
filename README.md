@@ -12,12 +12,13 @@ A **BepInEx 6 (Unity IL2CPP)** mod that adds native, ergonomic **Keyboard & Mous
 
 ## Features / Características
 
-- **Full Mouse UI Support** — Hover & Left-click to select/confirm, Right-click / `Esc` to cancel/back, Mouse Wheel to scroll lists, `Shift + Wheel` to switch tabs across:
-  - Title Screen, Pause/System Menu, Options (toggles, selectors, sliders)
-  - Inventory, Equipment, Runes, Shops, Party Formation, Castle/HQ, Save/Load
+- **Full Mouse UI Support (Click Everything!)** — Hover & Left-click to select/confirm, Right-click / `Esc` to cancel/back, Mouse Wheel to scroll lists, `Shift + Wheel` to switch tabs across **every** menu & map:
+  - Title Screen, Pause/System Menu, Options (toggles, selectors, sliders, difficulty)
+  - Universal clickable bottom Key-Help bar (`Sort`, `Auto-Equip`, `Switch View`, `Toggle Map Icons`, `Confirm`, `Back`), clickable category tabs (`UIListTabs`, `RestaurantTab`), full top carousel pills & section icons (`MainMenu`, `MapWindow`), popups (`PopupSelector` / `SimplePopupSelector`), and quantity selectors (`NumberSelector`)
+  - Inventory & Party Target selection, Equipment & Rune slots, Magic casters & targets, Character Status, Party Formation (2-click hero swaps), HQ Party Organization, Tactics/Auto-AI, Blacksmith, Shops, Warehouse, Castle/HQ, Save/Load
   - Story Dialogues & Choices (click or `Space` to advance, hover/click or `1`–`4` for choices, hold `Esc`/RMB to skip)
   - Turn-Based Battle (mouse hover/click & `1`–`6` shortcuts for main commands, unit commands, skills, Hero Combos, items, confirmations, direct enemy/ally target clicking, and target cycling with scroll wheel)
-  - Map (Left-click drag to pan, `WASD` + Arrows, Mouse Wheel or `+`/`-` to zoom)
+  - Interactive Maps & World Map (clickable `[World]`/`[Map]`/`[Story]` header, Left-click drag to pan, Mouse Wheel zoom, clickable `+`/`-` zoom slider, pan arrows, floor-switch arrows, clickable World Map location pins & page arrows)
 - **Exploration & Camera** — `WASD` + Arrows movement, `Left Shift` walk/run hold, `Space`/`F`/LMB interact, `Tab`/Middle-click Main Menu, `M` Map, `Esc`/`P` Pause Menu, **Mouse Drag camera rotation** (hold Right-click by default, configurable to Middle/Mouse4/Mouse5 with sensitivity & invert X/Y) plus `Q`/`E` camera rotation.
 - **In-Game Key & Mouse Rebinding Menu (EN / ES)** — Accessible directly inside **Options → Keyboard & Mouse Controls** (`Controles (Teclado y Ratón)` in Spanish) or anytime with **`F8`**, with a live **English / Spanish** language switcher in the header bar (`Auto` detects your OS language). Supports all keyboard keys and all 5 mouse buttons (**LMB, RMB, MMB, Mouse4, Mouse5**), plus hot-reload from `BepInEx/config/EiyudenKBM.cfg`.
 - **Smart Cursor Management** — Always visible & unlocked in menus, dialogues, map, and battle; configurable in exploration (`AutoHideInField`, `AlwaysHiddenInField`, `AlwaysVisible`).

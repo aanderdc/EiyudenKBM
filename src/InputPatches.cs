@@ -18,14 +18,47 @@ namespace EiyudenKBM
         private static InputCrossStatus.MoveDir _pendingWheelDir = InputCrossStatus.MoveDir.None;
         private static int _lastSyntheticTabFrame = -1;
         private static InputActionMode _pendingSyntheticTabMode = InputActionMode.Ignore;
+        private static int _queuedSyntheticSteps = 0;
+        private static InputActionMode _queuedSyntheticMode = InputActionMode.Ignore;
+        private static int _nextSyntheticStepFrame = -1;
 
         private static bool _preferKeyboardIcons = true;
         private static int _lastDeviceCheckFrame = -1;
 
         public static void RequestSyntheticAction(InputActionMode mode)
         {
+            if (mode == InputActionMode.Ignore) return;
             _pendingSyntheticTabMode = mode;
             _lastSyntheticTabFrame = Time.frameCount;
+            _queuedSyntheticSteps = 0;
+        }
+
+        /// <summary>
+        /// Queues multiple spaced synthetic action pulses (e.g. clicking a tab or carousel icon 2-3 slots away).
+        /// </summary>
+        public static void QueueSyntheticActionSteps(InputActionMode mode, int steps)
+        {
+            if (mode == InputActionMode.Ignore || steps <= 0) return;
+            steps = Math.Min(steps, 8);
+            _pendingSyntheticTabMode = mode;
+            _lastSyntheticTabFrame = Time.frameCount;
+            if (steps > 1)
+            {
+                _queuedSyntheticMode = mode;
+                _queuedSyntheticSteps = steps - 1;
+                _nextSyntheticStepFrame = Time.frameCount + 3;
+            }
+            else
+            {
+                _queuedSyntheticSteps = 0;
+            }
+        }
+
+        public static void RequestSyntheticLeftMove(InputCrossStatus.MoveDir dir)
+        {
+            if (dir == InputCrossStatus.MoveDir.None) return;
+            _pendingWheelDir = dir;
+            _lastWheelMoveFrame = Time.frameCount;
         }
 
         public static void UpdateWheelState()
@@ -33,8 +66,21 @@ namespace EiyudenKBM
             if (Plugin.Settings == null || !Plugin.Settings.Enabled.Value || SettingsRebindUI.IsOpen)
                 return;
 
+            // Pump queued multi-step synthetic actions (spaced 3 frames apart so transitions never drop steps)
+            if (_queuedSyntheticSteps > 0 && Time.frameCount >= _nextSyntheticStepFrame)
+            {
+                _pendingSyntheticTabMode = _queuedSyntheticMode;
+                _lastSyntheticTabFrame = Time.frameCount;
+                _queuedSyntheticSteps--;
+                _nextSyntheticStepFrame = Time.frameCount + 3;
+            }
+
             float scrollY = KeyBindingSystem.GetMouseScrollY();
             if (Mathf.Abs(scrollY) < 0.01f)
+                return;
+
+            // When Mouse Wheel is zooming the Area Map (UIMap), don't hijack it as a list scroll
+            if (CameraAndMapPatches.ShouldWheelZoomMapThisFrame())
                 return;
 
             if (Plugin.Settings.ShiftWheelSwitchTabs.Value && KeyBindingSystem.IsAnyShiftPressed())
@@ -74,8 +120,8 @@ namespace EiyudenKBM
                         return false;
                     }
 
-                    // 1) Synthetic tab/section switch from clicking carousel arrows or Shift+Wheel
-                    if (checkMode == InputCheckMode.Trigger && _lastSyntheticTabFrame == Time.frameCount && _pendingSyntheticTabMode == mode)
+                    // 1) Synthetic action from clicking carousel pills, tabs, KeyHelp bar, or Shift+Wheel
+                    if (checkMode == InputCheckMode.Trigger && _lastSyntheticTabFrame == Time.frameCount && SyntheticMatches(mode, _pendingSyntheticTabMode))
                     {
                         _lastSyntheticTabFrame = -1;
                         PlayActionSE(mode, seCueSheetName, overrideSEName);
@@ -368,6 +414,15 @@ namespace EiyudenKBM
                 default:
                     return false;
             }
+        }
+
+        private static bool SyntheticMatches(InputActionMode requested, InputActionMode pending)
+        {
+            if (requested == pending) return true;
+            if (pending == InputActionMode.UIDecide && (requested == InputActionMode.SystemUIDecide || requested == InputActionMode.WarDecide)) return true;
+            if (pending == InputActionMode.UICancel && (requested == InputActionMode.SystemUICancel || requested == InputActionMode.WarCancel)) return true;
+            if (pending == InputActionMode.UIStatusChange && requested == InputActionMode.UIMapSwitching) return true;
+            return false;
         }
 
         private static bool CheckTokenListExcludingEscape(IReadOnlyList<string> tokens, InputCheckMode checkMode)
