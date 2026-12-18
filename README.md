@@ -2,11 +2,18 @@
 
 [![Nexus Mods](https://img.shields.io/badge/Nexus%20Mods-Download-orange)](https://www.nexusmods.com/eiyudenchronicle/mods/31)
 [![GitHub Release](https://img.shields.io/github/v/release/aanderdc/EiyudenKBM)](https://github.com/aanderdc/EiyudenKBM/releases/latest)
+[![YouTube Demo](https://img.shields.io/badge/YouTube-Gameplay%20Demo-red?logo=youtube)](https://youtu.be/0zryBq8rVG4)
 
 A **BepInEx 6 (Unity IL2CPP)** mod that adds native, ergonomic **Keyboard & Mouse** support, full in-game key/mouse rebinding (including **Mouse4 / Mouse5** side buttons), dynamic keycap & mouse button prompts, and seamless KBM ↔ Gamepad switching for **Eiyuden Chronicle: Hundred Heroes** (Steam / PC).
 
-> **Download:** [Nexus Mods](https://www.nexusmods.com/eiyudenchronicle/mods/31) · [GitHub Releases](https://github.com/aanderdc/EiyudenKBM/releases)
+> **Download:** [Nexus Mods](https://www.nexusmods.com/eiyudenchronicle/mods/31) · [GitHub Releases](https://github.com/aanderdc/EiyudenKBM/releases) · **Video Demo:** [Watch on YouTube](https://youtu.be/0zryBq8rVG4)
 > **Zero game files modified or redistributed.** Everything lives cleanly inside `BepInEx/plugins` and `BepInEx/config`, with an automatic **Safe Mode** watchdog.
+
+## Video Demo (v1.2.0)
+
+[![EiyudenKBM v1.2.0 Gameplay Demo](https://img.youtube.com/vi/0zryBq8rVG4/maxresdefault.jpg)](https://youtu.be/0zryBq8rVG4)
+
+*Click the preview above to watch the v1.2.0 gameplay showcase on YouTube (menus, equipment, inventory, interactive world & area maps, F8 bilingual rebinding panel, precision hitboxes, and direct battle target clicking).*
 
 ---
 
